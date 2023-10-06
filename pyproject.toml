@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "revoice"
+version = "0.1.0"
+description = "Single-channel speech restoration: denoise, dereverb, declip, packet-loss concealment"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Fang Zhiyuan" }]
+dependencies = ["numpy>=1.23"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["revoice"]
