@@ -12,6 +12,15 @@ license = { file = "LICENSE" }
 authors = [{ name = "Fang Zhiyuan" }]
 dependencies = ["numpy>=1.23"]
 
+[project.optional-dependencies]
+torch = ["torch>=1.13"]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.4",
+    "mypy>=1.6",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = ["revoice"]
 
@@ -40,3 +49,19 @@ files = ["revoice"]
 [[tool.mypy.overrides]]
 module = ["torch", "torch.*", "scipy", "scipy.*"]
 ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+branch = true
+source = ["revoice"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]
