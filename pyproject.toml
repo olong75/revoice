@@ -12,6 +12,9 @@ license = { file = "LICENSE" }
 authors = [{ name = "Fang Zhiyuan" }]
 dependencies = ["numpy>=1.23"]
 
+[project.scripts]
+revoice = "revoice.cli:main"
+
 [project.optional-dependencies]
 torch = ["torch>=1.13"]
 dev = [
