@@ -3,16 +3,17 @@ import numpy as np
 from revoice.windows import check_cola, cosine, get_window, hamming, hann, sqrt_hann
 
 
-def test_hann_endpoints_are_zero() -> None:
+def test_hann_starts_at_zero() -> None:
     w = hann(64)
     assert w[0] == 0.0
-    assert abs(w[-1]) < 1e-12
 
 
 def test_windows_are_symmetric() -> None:
+    # Periodic windows satisfy w[n] == w[N - n]; that is, dropping the first
+    # sample leaves a mirror-symmetric array.
     for builder in (hann, hamming, cosine, sqrt_hann):
-        w = builder(65)
-        assert np.allclose(w, w[::-1])
+        w = builder(64)
+        assert np.allclose(w[1:], w[1:][::-1])
 
 
 def test_hamming_peak_near_one() -> None:

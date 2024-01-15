@@ -1,8 +1,10 @@
 """Analysis windows for STFT processing.
 
-All windows are returned as float64 arrays. For overlap-add reconstruction
-the pair (window, hop) must satisfy the constant-overlap-add (COLA)
-condition; :func:`check_cola` verifies it numerically.
+Windows use the periodic (DFT-even) definition, ``w[n] = f(2*pi*n/N)`` for
+``n`` in ``0..N-1``. This is the form that gives *exact* perfect
+reconstruction under constant-overlap-add (COLA) for the usual hop sizes,
+and is what STFT/OLA pipelines expect. :func:`check_cola` verifies the
+condition numerically.
 """
 
 from __future__ import annotations
@@ -14,26 +16,24 @@ from revoice.typing import Signal
 _WINDOWS = ("hann", "hamming", "cosine", "sqrt_hann")
 
 
-def _sym_range(length: int) -> Signal:
-    """Return ``n / (length - 1)`` for a symmetric window of ``length``."""
-    if length == 1:
-        return np.zeros(1, dtype=np.float64)
-    return np.arange(length, dtype=np.float64) / (length - 1)
+def _periodic_phase(length: int) -> Signal:
+    """Return ``2*pi*n/length`` for a periodic window of ``length`` samples."""
+    return 2.0 * np.pi * np.arange(length, dtype=np.float64) / length
 
 
 def hann(length: int) -> Signal:
-    """Symmetric Hann window."""
-    return 0.5 - 0.5 * np.cos(2.0 * np.pi * _sym_range(length))
+    """Periodic Hann window."""
+    return 0.5 - 0.5 * np.cos(_periodic_phase(length))
 
 
 def hamming(length: int) -> Signal:
-    """Symmetric Hamming window."""
-    return 0.54 - 0.46 * np.cos(2.0 * np.pi * _sym_range(length))
+    """Periodic Hamming window."""
+    return 0.54 - 0.46 * np.cos(_periodic_phase(length))
 
 
 def cosine(length: int) -> Signal:
-    """Cosine (sine) window."""
-    return np.sin(np.pi * _sym_range(length))
+    """Periodic cosine (sine) window."""
+    return np.sin(np.pi * np.arange(length, dtype=np.float64) / length)
 
 
 def sqrt_hann(length: int) -> Signal:
@@ -63,15 +63,15 @@ def get_window(name: str, length: int) -> Signal:
 def check_cola(window: Signal, hop: int, *, tol: float = 1e-6) -> bool:
     """Check the constant-overlap-add condition for ``window`` and ``hop``.
 
-    The overlapped, hop-shifted copies of ``window`` must sum to a constant
-    across a full period. Returns True when they do (within ``tol``).
+    The hop-shifted copies of ``window`` must sum to a constant. The sum is
+    evaluated circularly over one window period, which is exact for the
+    periodic windows above when ``hop`` divides the length. Returns True
+    when the overlapped sum is constant within ``tol``.
     """
     if hop <= 0:
         raise ValueError("hop must be positive")
     n = window.shape[0]
     acc = np.zeros(n, dtype=np.float64)
     for start in range(0, n, hop):
-        idx = (np.arange(n) + start) % n
-        acc[idx] += window
+        acc += np.roll(window, start)
     return bool(np.ptp(acc) <= tol * max(1.0, float(np.max(acc))))
-
