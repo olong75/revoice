@@ -34,3 +34,40 @@ def frame(signal: Signal, frame_length: int, hop: int) -> Signal:
     n_frames = 1 + (n - frame_length) // hop
     idx = np.arange(frame_length)[None, :] + hop * np.arange(n_frames)[:, None]
     return signal[idx]
+
+
+def pad_center(signal: Signal, pad: int) -> Signal:
+    """Reflect-pad ``pad`` samples on both ends of ``signal``.
+
+    Reflection avoids the spectral discontinuities that zero-padding would
+    introduce at the very start and end of an utterance.
+    """
+    if pad < 0:
+        raise ValueError("pad must be non-negative")
+    if pad == 0:
+        return signal.copy()
+    pad = min(pad, signal.shape[0] - 1) if signal.shape[0] > 1 else 0
+    return np.pad(signal, pad, mode="reflect") if pad else signal.copy()
+
+
+def overlap_add(frames: Signal, hop: int, length: int, window: Signal) -> Signal:
+    """Reconstruct a signal from windowed ``frames`` by overlap-add.
+
+    The synthesis window is folded back in and the accumulated window power
+    is divided out, so a matching analysis/synthesis window pair yields
+    perfect reconstruction where the COLA sum is non-zero.
+    """
+    if frames.ndim != 2:
+        raise ValueError("frames must be 2-D (n_frames, frame_length)")
+    n_frames, frame_length = frames.shape
+    out = np.zeros(length, dtype=np.float64)
+    norm = np.zeros(length, dtype=np.float64)
+    for i in range(n_frames):
+        start = i * hop
+        end = min(start + frame_length, length)
+        span = end - start
+        out[start:end] += frames[i, :span] * window[:span]
+        norm[start:end] += window[:span] ** 2
+    nonzero = norm > 1e-12
+    out[nonzero] /= norm[nonzero]
+    return out
