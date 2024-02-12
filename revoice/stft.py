@@ -9,6 +9,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
+
+from revoice.typing import Signal, Spectrum
+from revoice.utils import frame, overlap_add, pad_center
+from revoice.windows import get_window
+
 
 @dataclass(frozen=True)
 class StftConfig:
@@ -29,3 +35,19 @@ class StftConfig:
             raise ValueError("n_fft and hop must be positive")
         if self.hop > self.n_fft:
             raise ValueError("hop must not exceed n_fft")
+
+
+def stft(signal: Signal, config: StftConfig | None = None) -> Spectrum:
+    """Compute the STFT of a mono signal.
+
+    The signal is reflect-padded by half a window so the first and last
+    samples sit at frame centres. Returns a complex array shaped
+    ``(n_frames, n_fft // 2 + 1)``.
+    """
+    cfg = config or StftConfig()
+    win = get_window(cfg.window, cfg.n_fft)
+    padded = pad_center(signal, cfg.n_fft // 2)
+    frames = frame(padded, cfg.n_fft, cfg.hop)
+    if frames.shape[0] == 0:
+        return np.empty((0, cfg.n_fft // 2 + 1), dtype=np.complex128)
+    return np.fft.rfft(frames * win, axis=1)
