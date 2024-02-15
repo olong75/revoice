@@ -51,3 +51,19 @@ def stft(signal: Signal, config: StftConfig | None = None) -> Spectrum:
     if frames.shape[0] == 0:
         return np.empty((0, cfg.n_fft // 2 + 1), dtype=np.complex128)
     return np.fft.rfft(frames * win, axis=1)
+
+
+def istft(spectrum: Spectrum, length: int, config: StftConfig | None = None) -> Signal:
+    """Invert an STFT back to the time domain.
+
+    ``length`` is the number of output samples to return (before padding was
+    added). The synthesis window matches the analysis window and the
+    overlap-add normalisation divides out the accumulated window power.
+    """
+    cfg = config or StftConfig()
+    win = get_window(cfg.window, cfg.n_fft)
+    pad = cfg.n_fft // 2
+    frames = np.fft.irfft(spectrum, n=cfg.n_fft, axis=1)
+    padded_len = length + 2 * pad
+    y = overlap_add(frames, cfg.hop, padded_len, win)
+    return y[pad : pad + length]
