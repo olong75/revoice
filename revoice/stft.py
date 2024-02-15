@@ -67,3 +67,13 @@ def istft(spectrum: Spectrum, length: int, config: StftConfig | None = None) -> 
     padded_len = length + 2 * pad
     y = overlap_add(frames, cfg.hop, padded_len, win)
     return y[pad : pad + length]
+
+
+def magphase(spectrum: Spectrum) -> tuple[Signal, Signal]:
+    """Split a complex spectrum into magnitude and phase (radians)."""
+    return np.abs(spectrum), np.angle(spectrum)
+
+
+def from_magphase(magnitude: Signal, phase: Signal) -> Spectrum:
+    """Recombine a magnitude and phase into a complex spectrum."""
+    return (magnitude * np.exp(1j * phase)).astype(np.complex128)
