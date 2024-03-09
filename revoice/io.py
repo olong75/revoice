@@ -41,3 +41,21 @@ def read_wav(path: str) -> tuple[Signal, int]:
     if n_channels > 1:
         data = data.reshape(-1, n_channels).mean(axis=1)
     return as_float_signal(data), sample_rate
+
+
+def write_wav(path: str, signal: Signal, sample_rate: int) -> None:
+    """Write a mono signal to a 16-bit PCM WAV file.
+
+    Samples are clipped to [-1, 1] before quantisation to avoid wrap-around
+    on values that overshoot full scale.
+    """
+    if sample_rate <= 0:
+        raise ValueError("sample_rate must be positive")
+    x = as_float_signal(signal)
+    clipped = np.clip(x, -1.0, 1.0)
+    pcm = np.round(clipped * 32767.0).astype(np.int16)
+    with wave.open(path, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(sample_rate)
+        wav.writeframes(pcm.tobytes())
