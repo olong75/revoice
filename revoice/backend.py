@@ -1,14 +1,22 @@
 """Backend selection: NumPy by default, PyTorch when available.
 
 The core algorithms are written against NumPy. When the optional torch
-backend is installed and requested, array creation and FFTs can be routed
-through it, which lets heavier workloads run on a GPU. The selector keeps
-the rest of the codebase agnostic to which one is active.
+backend is installed and requested, real FFTs are routed through it, which
+lets heavier workloads use a GPU. The rest of the codebase stays agnostic
+to which backend is active by going through :func:`rfft` / :func:`irfft`.
 """
 
 from __future__ import annotations
 
+from typing import Literal
+
+import numpy as np
+
+from revoice.typing import Signal, Spectrum
+
 _TORCH_AVAILABLE: bool | None = None
+
+BackendName = Literal["numpy", "torch"]
 
 
 def torch_available() -> bool:
@@ -25,3 +33,22 @@ def torch_available() -> bool:
         except ImportError:
             _TORCH_AVAILABLE = False
     return _TORCH_AVAILABLE
+
+
+def resolve_backend(name: BackendName = "numpy") -> BackendName:
+    """Validate a backend name and fall back to numpy when torch is absent."""
+    if name == "torch" and not torch_available():
+        raise RuntimeError("torch backend requested but torch is not installed")
+    if name not in ("numpy", "torch"):
+        raise ValueError(f"unknown backend {name!r}")
+    return name
+
+
+def rfft(frames: Signal, n_fft: int, backend: BackendName = "numpy") -> Spectrum:
+    """Real FFT of each row in ``frames`` using the chosen backend."""
+    if resolve_backend(backend) == "torch":
+        import torch
+
+        spec = torch.fft.rfft(torch.from_numpy(np.ascontiguousarray(frames)), n=n_fft)
+        return spec.numpy().astype(np.complex128)
+    return np.fft.rfft(frames, n=n_fft, axis=-1)
