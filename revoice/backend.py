@@ -52,3 +52,13 @@ def rfft(frames: Signal, n_fft: int, backend: BackendName = "numpy") -> Spectrum
         spec = torch.fft.rfft(torch.from_numpy(np.ascontiguousarray(frames)), n=n_fft)
         return spec.numpy().astype(np.complex128)
     return np.fft.rfft(frames, n=n_fft, axis=-1)
+
+
+def irfft(spectrum: Spectrum, n_fft: int, backend: BackendName = "numpy") -> Signal:
+    """Inverse real FFT of each row using the chosen backend."""
+    if resolve_backend(backend) == "torch":
+        import torch
+
+        out = torch.fft.irfft(torch.from_numpy(np.ascontiguousarray(spectrum)), n=n_fft)
+        return out.numpy().astype(np.float64)
+    return np.fft.irfft(spectrum, n=n_fft, axis=-1)
