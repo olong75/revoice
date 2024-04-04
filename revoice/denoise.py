@@ -32,3 +32,22 @@ def spectral_subtraction_gain(
     noise = oversubtraction * noise_mag[None, :]
     gain = 1.0 - noise / np.maximum(mag, 1e-12)
     return np.clip(gain, floor, 1.0)
+
+
+def wiener_gain(
+    mag: Spectrogram,
+    noise_mag: Signal,
+    *,
+    floor: float = 0.02,
+) -> Spectrogram:
+    """Compute a Wiener gain from an a-posteriori SNR estimate.
+
+    The gain is ``xi / (xi + 1)`` where ``xi`` is the estimated a-priori SNR,
+    obtained here with a decision-directed style clamp of the noisy power to
+    the noise power. ``floor`` bounds the gain from below.
+    """
+    noise_power = np.maximum(noise_mag[None, :] ** 2, 1e-12)
+    snr_post = mag**2 / noise_power
+    xi = np.maximum(snr_post - 1.0, 0.0)
+    gain = xi / (xi + 1.0)
+    return np.clip(gain, floor, 1.0)
