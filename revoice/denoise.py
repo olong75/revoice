@@ -51,3 +51,45 @@ def wiener_gain(
     xi = np.maximum(snr_post - 1.0, 0.0)
     gain = xi / (xi + 1.0)
     return np.clip(gain, floor, 1.0)
+
+
+def denoise(
+    signal: Signal,
+    *,
+    method: str = "wiener",
+    config: StftConfig | None = None,
+    noise_percentile: float = 10.0,
+    oversubtraction: float = 1.5,
+    floor: float = 0.02,
+) -> Signal:
+    """Denoise a noisy speech signal by short-time spectral attenuation.
+
+    Args:
+        signal: Noisy mono waveform.
+        method: ``"wiener"`` or ``"spectral_subtraction"``.
+        config: STFT parameters; a sensible default is used when omitted.
+        noise_percentile: Percentile used to estimate the stationary floor.
+        oversubtraction: Over-subtraction factor (spectral subtraction only).
+        floor: Minimum spectral gain.
+
+    Returns:
+        The denoised waveform, same length as the input.
+    """
+    cfg = config or StftConfig()
+    spec = stft(signal, cfg)
+    if spec.shape[0] == 0:
+        return signal.astype(np.float64).copy()
+    mag, phase = magphase(spec)
+    noise_mag = percentile_noise(mag, noise_percentile)
+
+    if method == "wiener":
+        gain = wiener_gain(mag, noise_mag, floor=floor)
+    elif method == "spectral_subtraction":
+        gain = spectral_subtraction_gain(
+            mag, noise_mag, oversubtraction=oversubtraction, floor=floor
+        )
+    else:
+        raise ValueError(f"unknown denoise method {method!r}")
+
+    cleaned = (gain * mag) * np.exp(1j * phase)
+    return istft(cleaned.astype(np.complex128), len(signal), cfg)
