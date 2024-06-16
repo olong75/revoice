@@ -33,3 +33,79 @@ def _best_match_offset(history: Signal, template: Signal, min_lag: int, max_lag:
             best_score = score
             best_lag = lag
     return best_lag
+
+
+def _crossfade(a: Signal, b: Signal) -> Signal:
+    """Raised-cosine cross-fade from ``a`` into ``b`` (equal lengths)."""
+    n = len(a)
+    if n == 0:
+        return a
+    ramp = 0.5 - 0.5 * np.cos(np.pi * np.arange(n) / max(n - 1, 1))
+    return a * (1.0 - ramp) + b * ramp
+
+
+def conceal(
+    signal: Signal,
+    lost: np.ndarray,
+    *,
+    sample_rate: int = 16000,
+    min_pitch_hz: float = 70.0,
+    max_pitch_hz: float = 400.0,
+    fade: int = 32,
+) -> Signal:
+    """Fill lost samples using waveform-similarity extrapolation.
+
+    Args:
+        signal: Waveform with gaps (lost samples may hold any value).
+        lost: Boolean mask, True where a sample was lost.
+        sample_rate: Sample rate, used to map the pitch search to lags.
+        min_pitch_hz: Lowest pitch considered when searching for a match.
+        max_pitch_hz: Highest pitch considered.
+        fade: Cross-fade length in samples at the trailing splice.
+
+    Returns:
+        The reconstructed waveform, same length as the input.
+    """
+    x = as_float_signal(signal).copy()
+    lost = np.asarray(lost, dtype=bool)
+    if lost.shape != x.shape:
+        raise ValueError("lost mask must match the signal shape")
+
+    min_lag = max(1, int(sample_rate / max_pitch_hz))
+    max_lag = max(min_lag + 1, int(sample_rate / min_pitch_hz))
+
+    runs = _mask_runs(lost)
+    for start, end in runs:
+        gap = end - start
+        if start < max_lag + 1:
+            continue  # not enough history to extrapolate from
+        history = x[:start]
+        template = history[-min_lag:]
+        lag = _best_match_offset(history, template, min_lag, max_lag)
+        # Tile the best-matching period across the gap.
+        period = x[start - lag : start]
+        if len(period) == 0:
+            continue
+        reps = int(np.ceil(gap / len(period)))
+        filler = np.tile(period, reps)[:gap]
+        # Cross-fade the tail of the filler into whatever follows the gap.
+        if end + fade <= len(x) and fade > 0:
+            tail = min(fade, gap)
+            filler[-tail:] = _crossfade(filler[-tail:], x[end : end + tail])
+        x[start:end] = filler
+    return x
+
+
+def _mask_runs(mask: np.ndarray) -> list[tuple[int, int]]:
+    """Return (start, end) half-open ranges of contiguous True runs."""
+    runs: list[tuple[int, int]] = []
+    start: int | None = None
+    for i, flag in enumerate(mask):
+        if flag and start is None:
+            start = i
+        elif not flag and start is not None:
+            runs.append((start, i))
+            start = None
+    if start is not None:
+        runs.append((start, len(mask)))
+    return runs
