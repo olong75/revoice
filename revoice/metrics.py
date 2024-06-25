@@ -16,6 +16,7 @@ import numpy as np
 
 from revoice.typing import Signal
 from revoice.utils import as_float_signal
+from revoice.stft import StftConfig, stft
 
 
 def _align(reference: Signal, degraded: Signal) -> tuple[Signal, Signal]:
@@ -62,3 +63,27 @@ def segmental_snr(
         ratio = (np.sum(seg_ref**2) + 1e-12) / (np.sum(seg_noise**2) + 1e-12)
         scores.append(np.clip(10.0 * np.log10(ratio), floor_db, ceil_db))
     return float(np.mean(scores)) if scores else ceil_db
+
+
+def log_spectral_distance(
+    reference: Signal,
+    degraded: Signal,
+    *,
+    config: StftConfig | None = None,
+) -> float:
+    """Mean log-spectral distance (dB) between two signals.
+
+    For each frame the RMS difference of the log-power spectra is taken, then
+    averaged over frames. Lower is better; 0 means identical spectra.
+    """
+    cfg = config or StftConfig()
+    ref, deg = _align(reference, degraded)
+    ref_mag = np.abs(stft(ref, cfg))
+    deg_mag = np.abs(stft(deg, cfg))
+    n = min(ref_mag.shape[0], deg_mag.shape[0])
+    if n == 0:
+        return 0.0
+    log_ref = 10.0 * np.log10(ref_mag[:n] ** 2 + 1e-12)
+    log_deg = 10.0 * np.log10(deg_mag[:n] ** 2 + 1e-12)
+    per_frame = np.sqrt(np.mean((log_ref - log_deg) ** 2, axis=1))
+    return float(np.mean(per_frame))
