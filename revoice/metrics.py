@@ -87,3 +87,66 @@ def log_spectral_distance(
     log_deg = 10.0 * np.log10(deg_mag[:n] ** 2 + 1e-12)
     per_frame = np.sqrt(np.mean((log_ref - log_deg) ** 2, axis=1))
     return float(np.mean(per_frame))
+
+
+def _third_octave_bands(n_bins: int, sample_rate: int, n_fft: int) -> list[np.ndarray]:
+    """Group FFT bins into approximate one-third-octave bands.
+
+    Returns a list of index arrays, one per band spanning ~150 Hz to Nyquist.
+    """
+    freqs = np.fft.rfftfreq(n_fft, d=1.0 / sample_rate)
+    centres = 150.0 * (2.0 ** (np.arange(15) / 3.0))
+    bands = []
+    for fc in centres:
+        lo, hi = fc / (2.0 ** (1.0 / 6.0)), fc * (2.0 ** (1.0 / 6.0))
+        if lo >= sample_rate / 2.0:
+            break
+        idx = np.where((freqs >= lo) & (freqs < hi))[0]
+        if idx.size:
+            bands.append(idx)
+    return bands
+
+
+def stoi(
+    reference: Signal,
+    degraded: Signal,
+    *,
+    sample_rate: int = 16000,
+    config: StftConfig | None = None,
+    frame_group: int = 30,
+) -> float:
+    """Short-time objective intelligibility proxy in [0, 1].
+
+    Following the spirit of STOI, both signals are mapped to one-third-octave
+    band energies, split into short temporal segments, and the clipped,
+    normalised correlation of the band envelopes is averaged. Higher means
+    more intelligible.
+    """
+    cfg = config or StftConfig()
+    ref, deg = _align(reference, degraded)
+    ref_spec = np.abs(stft(ref, cfg))
+    deg_spec = np.abs(stft(deg, cfg))
+    n = min(ref_spec.shape[0], deg_spec.shape[0])
+    if n == 0:
+        return 1.0
+    bands = _third_octave_bands(ref_spec.shape[1], sample_rate, cfg.n_fft)
+
+    def band_energy(spec: Signal) -> Signal:
+        return np.stack([np.sqrt(spec[:n, b].sum(axis=1) + 1e-12) for b in bands], axis=1)
+
+    ref_be, deg_be = band_energy(ref_spec), band_energy(deg_spec)
+    scores = []
+    for start in range(0, n, frame_group):
+        r = ref_be[start : start + frame_group]
+        d = deg_be[start : start + frame_group]
+        if r.shape[0] < 2:
+            continue
+        for j in range(r.shape[1]):
+            rj = r[:, j] - r[:, j].mean()
+            dj = d[:, j] - d[:, j].mean()
+            denom = np.linalg.norm(rj) * np.linalg.norm(dj) + 1e-12
+            scores.append(float(np.dot(rj, dj) / denom))
+    if not scores:
+        return 1.0
+    # Map correlation in [-1, 1] to an intelligibility score in [0, 1].
+    return float(np.clip((np.mean(scores) + 1.0) / 2.0, 0.0, 1.0))
