@@ -150,3 +150,36 @@ def stoi(
         return 1.0
     # Map correlation in [-1, 1] to an intelligibility score in [0, 1].
     return float(np.clip((np.mean(scores) + 1.0) / 2.0, 0.0, 1.0))
+
+
+def pesq(
+    reference: Signal,
+    degraded: Signal,
+    *,
+    config: StftConfig | None = None,
+) -> float:
+    """Perceptual-quality proxy on a MOS-like scale (roughly 1.0-4.5).
+
+    This is a compact stand-in for PESQ: it combines a loudness-compressed
+    spectral disturbance with a symmetric asymmetry term, then maps the
+    disturbance through a logistic to the familiar MOS-LQO range. It tracks
+    quality *ordering* well but is not calibrated to ITU-T P.862.
+    """
+    cfg = config or StftConfig()
+    ref, deg = _align(reference, degraded)
+    ref_mag = np.abs(stft(ref, cfg))
+    deg_mag = np.abs(stft(deg, cfg))
+    n = min(ref_mag.shape[0], deg_mag.shape[0])
+    if n == 0:
+        return 4.5
+    # Cube-root loudness compression approximates the perceptual power law.
+    ref_loud = (ref_mag[:n] ** 2 + 1e-12) ** (1.0 / 3.0)
+    deg_loud = (deg_mag[:n] ** 2 + 1e-12) ** (1.0 / 3.0)
+    disturbance = np.abs(ref_loud - deg_loud)
+    # Asymmetry: additive distortion is penalised more than attenuation.
+    asym = np.where(deg_loud > ref_loud, 2.0, 1.0)
+    frame_d = np.mean(disturbance * asym, axis=1)
+    d = float(np.mean(frame_d))
+    # Logistic mapping of disturbance to a MOS-like score.
+    mos = 4.5 - 3.5 / (1.0 + np.exp(-2.0 * (d - 1.0)))
+    return float(np.clip(mos, 1.0, 4.5))
