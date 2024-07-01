@@ -183,3 +183,24 @@ def pesq(
     # Logistic mapping of disturbance to a MOS-like score.
     mos = 4.5 - 3.5 / (1.0 + np.exp(-2.0 * (d - 1.0)))
     return float(np.clip(mos, 1.0, 4.5))
+
+
+def evaluate(
+    reference: Signal,
+    degraded: Signal,
+    *,
+    sample_rate: int = 16000,
+    config: StftConfig | None = None,
+) -> dict[str, float]:
+    """Compute all metrics at once and return them as a dict.
+
+    Keys: ``snr``, ``segmental_snr``, ``lsd``, ``stoi``, ``pesq``.
+    """
+    cfg = config or StftConfig()
+    return {
+        "snr": snr(reference, degraded),
+        "segmental_snr": segmental_snr(reference, degraded),
+        "lsd": log_spectral_distance(reference, degraded, config=cfg),
+        "stoi": stoi(reference, degraded, sample_rate=sample_rate, config=cfg),
+        "pesq": pesq(reference, degraded, config=cfg),
+    }
