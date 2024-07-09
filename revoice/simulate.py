@@ -53,3 +53,63 @@ def _pinkify(white: Signal) -> Signal:
     scale = np.ones_like(freqs, dtype=np.float64)
     scale[1:] = 1.0 / np.sqrt(freqs[1:])
     return np.fft.irfft(spec * scale, n=white.shape[0])
+
+
+def add_reverb(
+    signal: Signal,
+    *,
+    rt60: float = 0.4,
+    sample_rate: int = 16000,
+    rng: np.random.Generator | None = None,
+) -> Signal:
+    """Convolve with a synthetic exponentially-decaying room response.
+
+    ``rt60`` is the reverberation time (seconds) over which the tail decays
+    by 60 dB. The impulse response is white noise under an exponential
+    envelope, truncated at the point it becomes inaudible.
+    """
+    if rt60 <= 0:
+        raise ValueError("rt60 must be positive")
+    x = as_float_signal(signal)
+    gen = rng or np.random.default_rng()
+    length = int(rt60 * sample_rate)
+    decay = np.exp(-6.9078 * np.arange(length) / max(length, 1))  # ln(1000)=6.9078
+    ir = gen.standard_normal(length) * decay
+    ir[0] = 1.0  # keep the direct path
+    wet = np.convolve(x, ir)[: x.shape[0]]
+    peak = float(np.max(np.abs(wet))) + 1e-12
+    return wet / peak * float(np.max(np.abs(x)) + 1e-12)
+
+
+def clip(signal: Signal, threshold: float) -> Signal:
+    """Hard-clip a signal at +/- ``threshold``."""
+    if threshold <= 0:
+        raise ValueError("threshold must be positive")
+    return np.clip(as_float_signal(signal), -threshold, threshold)
+
+
+def drop_packets(
+    signal: Signal,
+    *,
+    packet_ms: float = 20.0,
+    loss_rate: float = 0.1,
+    sample_rate: int = 16000,
+    rng: np.random.Generator | None = None,
+) -> tuple[Signal, np.ndarray]:
+    """Randomly zero out fixed-size packets to simulate network loss.
+
+    Returns the corrupted signal and the boolean loss mask (True where a
+    sample was dropped), which can be fed straight into
+    :func:`revoice.plc.conceal`.
+    """
+    if not 0.0 <= loss_rate <= 1.0:
+        raise ValueError("loss_rate must be in [0, 1]")
+    x = as_float_signal(signal).copy()
+    gen = rng or np.random.default_rng()
+    packet = max(1, int(packet_ms * sample_rate / 1000.0))
+    lost = np.zeros(x.shape[0], dtype=bool)
+    for start in range(0, x.shape[0], packet):
+        if gen.random() < loss_rate:
+            lost[start : start + packet] = True
+    x[lost] = 0.0
+    return x, lost
