@@ -16,9 +16,24 @@ backend can be enabled when installed.
 from __future__ import annotations
 
 from revoice._version import __version__
-from revoice.stft import StftConfig
+from revoice.declip import declip
+from revoice.denoise import denoise
+from revoice.dereverb import dereverb
+from revoice.metrics import evaluate
+from revoice.pipeline import Pipeline, build_pipeline
+from revoice.plc import conceal
+from revoice.stft import StftConfig, istft, stft
 
 __all__ = [
+    "Pipeline",
     "StftConfig",
     "__version__",
+    "build_pipeline",
+    "conceal",
+    "declip",
+    "denoise",
+    "dereverb",
+    "evaluate",
+    "istft",
+    "stft",
 ]
