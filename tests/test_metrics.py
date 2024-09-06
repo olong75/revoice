@@ -67,3 +67,28 @@ def test_evaluate_returns_all_keys() -> None:
     result = evaluate(clean, noisy)
     assert set(result) == {"snr", "segmental_snr", "lsd", "stoi", "pesq"}
     assert all(isinstance(v, float) for v in result.values())
+
+
+def test_metrics_align_different_lengths() -> None:
+    clean, _ = _signals(0.05)
+    # A shorter degraded signal should be aligned, not raise.
+    val = snr(clean, clean[:8000])
+    assert np.isfinite(val)
+
+
+def test_pesq_within_scale() -> None:
+    clean, noisy = _signals(0.3, seed=7)
+    score = pesq(clean, noisy)
+    assert 1.0 <= score <= 4.5
+
+
+def test_stoi_within_unit_interval() -> None:
+    clean, noisy = _signals(0.3, seed=8)
+    val = stoi(clean, noisy)
+    assert 0.0 <= val <= 1.0
+
+
+def test_segmental_snr_identity_hits_ceiling() -> None:
+    clean, _ = _signals(0.05)
+    # An identical signal has infinite per-frame SNR, clamped to the ceiling.
+    assert segmental_snr(clean, clean) == 35.0
