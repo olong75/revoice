@@ -1,8 +1,9 @@
 import json
 
 import numpy as np
+import pytest
 
-from revoice.cli import main
+from revoice.cli import build_parser, main
 from revoice.io import write_wav
 
 
@@ -40,3 +41,27 @@ def test_cli_evaluate_prints_json(tmp_path, capsys) -> None:
     assert rc == 0
     payload = json.loads(capsys.readouterr().out)
     assert "pesq" in payload and "stoi" in payload
+
+
+def test_cli_requires_subcommand() -> None:
+    with pytest.raises(SystemExit):
+        main([])
+
+
+def test_cli_version(capsys) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert "revoice" in capsys.readouterr().out
+
+
+def test_cli_rejects_unknown_method(tmp_path) -> None:
+    src = tmp_path / "in.wav"
+    _write_tone(str(src))
+    with pytest.raises(SystemExit):
+        main(["denoise", str(src), str(tmp_path / "out.wav"), "--method", "bogus"])
+
+
+def test_parser_denoise_defaults() -> None:
+    args = build_parser().parse_args(["denoise", "a.wav", "b.wav"])
+    assert args.method == "wiener"
