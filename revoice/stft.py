@@ -46,6 +46,8 @@ def stft(signal: Signal, config: StftConfig | None = None) -> Spectrum:
     """
     cfg = config or StftConfig()
     win = get_window(cfg.window, cfg.n_fft)
+    if signal.shape[0] == 0:
+        return np.empty((0, cfg.n_fft // 2 + 1), dtype=np.complex128)
     padded = pad_center(signal, cfg.n_fft // 2)
     frames = frame(padded, cfg.n_fft, cfg.hop)
     if frames.shape[0] == 0:
