@@ -80,6 +80,9 @@ def denoise(
     if spec.shape[0] == 0:
         return signal.astype(np.float64).copy()
     mag, phase = magphase(spec)
+    if not np.any(mag > 0.0):
+        # Silent input: nothing to attenuate, and the gain would divide 0/0.
+        return signal.astype(np.float64).copy()
     noise_mag = percentile_noise(mag, noise_percentile)
 
     if method == "wiener":
