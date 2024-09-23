@@ -11,7 +11,7 @@ import wave
 
 import numpy as np
 
-from revoice.typing import Signal
+from revoice._typing import Signal
 from revoice.utils import as_float_signal
 
 _DTYPES = {1: np.uint8, 2: np.int16, 4: np.int32}

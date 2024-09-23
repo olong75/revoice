@@ -13,7 +13,7 @@ import numpy as np
 
 from revoice.noise import percentile_noise
 from revoice.stft import StftConfig, istft, magphase, stft
-from revoice.typing import Signal, Spectrogram
+from revoice._typing import Signal, Spectrogram
 
 
 def spectral_subtraction_gain(

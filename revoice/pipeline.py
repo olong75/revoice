@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from revoice.declip import declip
 from revoice.denoise import denoise
 from revoice.dereverb import dereverb
-from revoice.typing import Signal
+from revoice._typing import Signal
 
 Stage = Callable[[Signal], Signal]
 

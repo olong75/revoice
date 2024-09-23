@@ -12,7 +12,7 @@ from typing import Literal
 
 import numpy as np
 
-from revoice.typing import Signal, Spectrum
+from revoice._typing import Signal, Spectrum
 
 _TORCH_AVAILABLE: bool | None = None
 

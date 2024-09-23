@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from revoice.typing import Signal, Spectrum
+from revoice._typing import Signal, Spectrum
 from revoice.utils import frame, overlap_add, pad_center
 from revoice.windows import get_window
 

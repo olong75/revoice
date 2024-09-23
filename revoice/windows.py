@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from revoice.typing import Signal
+from revoice._typing import Signal
 
 _WINDOWS = ("hann", "hamming", "cosine", "sqrt_hann")
 

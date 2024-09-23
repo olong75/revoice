@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from revoice.typing import Signal, Spectrogram
+from revoice._typing import Signal, Spectrogram
 
 
 def percentile_noise(magnitude: Spectrogram, percentile: float = 10.0) -> Signal:

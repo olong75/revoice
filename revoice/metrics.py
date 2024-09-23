@@ -14,9 +14,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from revoice.typing import Signal
-from revoice.utils import as_float_signal
 from revoice.stft import StftConfig, stft
+from revoice._typing import Signal
+from revoice.utils import as_float_signal
 
 
 def _align(reference: Signal, degraded: Signal) -> tuple[Signal, Signal]:
