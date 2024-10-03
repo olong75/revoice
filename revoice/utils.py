@@ -44,10 +44,11 @@ def pad_center(signal: Signal, pad: int) -> Signal:
     """
     if pad < 0:
         raise ValueError("pad must be non-negative")
+    # np.pad's reflect mode needs at least `pad` samples to reflect against.
+    pad = min(pad, max(signal.shape[0] - 1, 0))
     if pad == 0:
         return signal.copy()
-    pad = min(pad, signal.shape[0] - 1) if signal.shape[0] > 1 else 0
-    return np.pad(signal, pad, mode="reflect") if pad else signal.copy()
+    return np.pad(signal, pad, mode="reflect")
 
 
 def overlap_add(frames: Signal, hop: int, length: int, window: Signal) -> Signal:
