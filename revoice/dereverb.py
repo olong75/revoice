@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from revoice.stft import StftConfig, istft, magphase, stft
 from revoice._typing import Signal, Spectrogram
+from revoice.stft import StftConfig, istft, magphase, stft
 
 
 def late_reverb_power(power: Spectrogram, decay: float, delay: int) -> Spectrogram:

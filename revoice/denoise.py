@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import numpy as np
 
+from revoice._typing import Signal, Spectrogram
 from revoice.noise import percentile_noise
 from revoice.stft import StftConfig, istft, magphase, stft
-from revoice._typing import Signal, Spectrogram
 
 
 def spectral_subtraction_gain(

@@ -14,8 +14,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from revoice.stft import StftConfig, stft
 from revoice._typing import Signal
+from revoice.stft import StftConfig, stft
 from revoice.utils import as_float_signal
 
 
@@ -101,6 +101,9 @@ def _third_octave_bands(n_bins: int, sample_rate: int, n_fft: int) -> list[np.nd
         lo, hi = fc / (2.0 ** (1.0 / 6.0)), fc * (2.0 ** (1.0 / 6.0))
         if lo >= sample_rate / 2.0:
             break
+        # Clamp the upper edge to Nyquist so the top band keeps its last bin
+        # instead of dropping it to a floating-point rounding boundary.
+        hi = min(hi, sample_rate / 2.0 + freqs[1] * 0.5)
         idx = np.where((freqs >= lo) & (freqs < hi))[0]
         if idx.size:
             bands.append(idx)
