@@ -61,14 +61,20 @@ def overlap_add(frames: Signal, hop: int, length: int, window: Signal) -> Signal
     if frames.ndim != 2:
         raise ValueError("frames must be 2-D (n_frames, frame_length)")
     n_frames, frame_length = frames.shape
-    out = np.zeros(length, dtype=np.float64)
-    norm = np.zeros(length, dtype=np.float64)
-    for i in range(n_frames):
-        start = i * hop
-        end = min(start + frame_length, length)
-        span = end - start
-        out[start:end] += frames[i, :span] * window[:span]
-        norm[start:end] += window[:span] ** 2
+    out = np.zeros(length + frame_length, dtype=np.float64)
+    norm = np.zeros(length + frame_length, dtype=np.float64)
+
+    # Scatter every frame into the output in one vectorised pass. `offsets`
+    # holds the absolute sample index of each (frame, tap) pair. np.add.at
+    # does not broadcast the value array, so the window is broadcast by hand.
+    starts = hop * np.arange(n_frames)
+    offsets = starts[:, None] + np.arange(frame_length)[None, :]
+    win_sq = np.broadcast_to(window**2, offsets.shape)
+    np.add.at(out, offsets, frames * window)
+    np.add.at(norm, offsets, win_sq)
+
+    out = out[:length]
+    norm = norm[:length]
     nonzero = norm > 1e-12
     out[nonzero] /= norm[nonzero]
     return out
