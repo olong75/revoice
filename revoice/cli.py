@@ -71,14 +71,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     signal, sr = read_wav(args.input)
+    # TODO: stream long files in blocks instead of loading them whole.
     if args.command == "denoise":
         out = denoise(signal, method=args.method)
     elif args.command == "dereverb":
         out = dereverb(signal, decay=args.decay)
-    elif args.command == "declip":
+    else:  # declip
         out = declip(signal)
-    else:  # pragma: no cover - argparse enforces valid commands
-        parser.error(f"unknown command {args.command!r}")
     write_wav(args.output, out, sr)
     return 0
 
