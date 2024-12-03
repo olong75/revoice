@@ -8,6 +8,21 @@ def test_resolve_numpy() -> None:
     assert resolve_backend("numpy") == "numpy"
 
 
+def test_resolve_torch_matches_availability() -> None:
+    if torch_available():
+        assert resolve_backend("torch") == "torch"
+    else:
+        with pytest.raises(RuntimeError):
+            resolve_backend("torch")
+
+
+def test_irfft_requested_without_torch() -> None:
+    if torch_available():
+        pytest.skip("torch is installed; fallback path not exercised")
+    with pytest.raises(RuntimeError):
+        irfft(np.zeros((1, 5), dtype=np.complex128), 8, backend="torch")
+
+
 def test_resolve_unknown() -> None:
     with pytest.raises(ValueError):
         resolve_backend("jax")  # type: ignore[arg-type]
