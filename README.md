@@ -1,5 +1,9 @@
 # revoice
 
+[![CI](https://github.com/olong75/revoice/actions/workflows/ci.yml/badge.svg)](https://github.com/olong75/revoice/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 Single-channel speech restoration in Python — denoising, dereverberation,
 declipping and packet-loss concealment, with objective evaluation. The
 numeric core is plain NumPy, so it runs anywhere and offline; a PyTorch
