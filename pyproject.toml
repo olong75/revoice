@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "revoice"
-version = "0.1.0"
+version = "0.3.0"
 description = "Single-channel speech restoration: denoise, dereverb, declip, packet-loss concealment"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -26,6 +26,9 @@ dev = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["revoice"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"revoice/py.typed" = "revoice/py.typed"
 
 [tool.ruff]
 line-length = 100
