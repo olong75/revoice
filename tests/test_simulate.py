@@ -47,9 +47,7 @@ def test_clip_bounds() -> None:
 
 def test_drop_packets_mask() -> None:
     x = _clean()
-    corrupted, lost = drop_packets(
-        x, packet_ms=20.0, loss_rate=0.5, rng=np.random.default_rng(3)
-    )
+    corrupted, lost = drop_packets(x, packet_ms=20.0, loss_rate=0.5, rng=np.random.default_rng(3))
     assert lost.shape == x.shape
     assert lost.any()
     assert np.all(corrupted[lost] == 0.0)

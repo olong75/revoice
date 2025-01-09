@@ -26,9 +26,7 @@ def main() -> None:
 
     t = np.arange(2 * SAMPLE_RATE) / SAMPLE_RATE
     clean = 0.4 * np.sin(2 * np.pi * 150 * t) + 0.2 * np.sin(2 * np.pi * 300 * t)
-    corrupted, lost = drop_packets(
-        clean, loss_rate=args.loss, rng=np.random.default_rng(0)
-    )
+    corrupted, lost = drop_packets(clean, loss_rate=args.loss, rng=np.random.default_rng(0))
     filled = conceal(corrupted, lost)
 
     def gap_error(x: np.ndarray) -> float:
