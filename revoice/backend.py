@@ -50,8 +50,8 @@ def rfft(frames: Signal, n_fft: int, backend: BackendName = "numpy") -> Spectrum
         import torch
 
         spec = torch.fft.rfft(torch.from_numpy(np.ascontiguousarray(frames)), n=n_fft)
-        return spec.numpy().astype(np.complex128)
-    return np.fft.rfft(frames, n=n_fft, axis=-1)
+        return np.asarray(spec.numpy(), dtype=np.complex128)
+    return np.asarray(np.fft.rfft(frames, n=n_fft, axis=-1), dtype=np.complex128)
 
 
 def irfft(spectrum: Spectrum, n_fft: int, backend: BackendName = "numpy") -> Signal:
@@ -60,5 +60,5 @@ def irfft(spectrum: Spectrum, n_fft: int, backend: BackendName = "numpy") -> Sig
         import torch
 
         out = torch.fft.irfft(torch.from_numpy(np.ascontiguousarray(spectrum)), n=n_fft)
-        return out.numpy().astype(np.float64)
-    return np.fft.irfft(spectrum, n=n_fft, axis=-1)
+        return np.asarray(out.numpy(), dtype=np.float64)
+    return np.asarray(np.fft.irfft(spectrum, n=n_fft, axis=-1), dtype=np.float64)

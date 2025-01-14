@@ -52,7 +52,7 @@ def stft(signal: Signal, config: StftConfig | None = None) -> Spectrum:
     frames = frame(padded, cfg.n_fft, cfg.hop)
     if frames.shape[0] == 0:
         return np.empty((0, cfg.n_fft // 2 + 1), dtype=np.complex128)
-    return np.fft.rfft(frames * win, axis=1)
+    return np.asarray(np.fft.rfft(frames * win, axis=1), dtype=np.complex128)
 
 
 def istft(spectrum: Spectrum, length: int, config: StftConfig | None = None) -> Signal:
@@ -78,4 +78,4 @@ def magphase(spectrum: Spectrum) -> tuple[Signal, Signal]:
 
 def from_magphase(magnitude: Signal, phase: Signal) -> Spectrum:
     """Recombine a magnitude and phase into a complex spectrum."""
-    return (magnitude * np.exp(1j * phase)).astype(np.complex128)
+    return np.asarray(magnitude * np.exp(1j * phase), dtype=np.complex128)

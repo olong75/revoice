@@ -32,7 +32,10 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v3
       - name: Mypy
-        run: uv run --python ${{ matrix.python-version }} --with mypy --with numpy mypy
+        # numpy 2.x ships PEP 695 `type` statements in its stubs, which mypy
+        # cannot parse when targeting 3.10/3.11; pin to the 1.x stubs here.
+        # --no-project keeps uv from syncing the project's own numpy 2.x.
+        run: uv run --no-project --python ${{ matrix.python-version }} --with mypy --with "numpy<2" mypy
 
   test:
     runs-on: ubuntu-latest

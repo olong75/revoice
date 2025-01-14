@@ -33,7 +33,8 @@ def hamming(length: int) -> Signal:
 
 def cosine(length: int) -> Signal:
     """Periodic cosine (sine) window."""
-    return np.sin(np.pi * np.arange(length, dtype=np.float64) / length)
+    values = np.sin(np.pi * np.arange(length, dtype=np.float64) / length)
+    return np.asarray(values, dtype=np.float64)
 
 
 def sqrt_hann(length: int) -> Signal:

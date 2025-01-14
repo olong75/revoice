@@ -53,7 +53,7 @@ strict_equality = true
 files = ["revoice"]
 
 [[tool.mypy.overrides]]
-module = ["torch", "torch.*", "scipy", "scipy.*"]
+module = ["torch", "torch.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

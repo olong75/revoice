@@ -31,7 +31,7 @@ def spectral_subtraction_gain(
     """
     noise = oversubtraction * noise_mag[None, :]
     gain = 1.0 - noise / np.maximum(mag, 1e-12)
-    return np.clip(gain, floor, 1.0)
+    return np.asarray(np.clip(gain, floor, 1.0), dtype=np.float64)
 
 
 def wiener_gain(
@@ -50,7 +50,7 @@ def wiener_gain(
     snr_post = mag**2 / noise_power
     xi = np.maximum(snr_post - 1.0, 0.0)
     gain = xi / (xi + 1.0)
-    return np.clip(gain, floor, 1.0)
+    return np.asarray(np.clip(gain, floor, 1.0), dtype=np.float64)
 
 
 def denoise(

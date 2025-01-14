@@ -23,7 +23,7 @@ def percentile_noise(magnitude: Spectrogram, percentile: float = 10.0) -> Signal
         raise ValueError("percentile must be in [0, 100]")
     if magnitude.ndim != 2:
         raise ValueError("magnitude must be a 2-D spectrogram")
-    return np.percentile(magnitude, percentile, axis=0)
+    return np.asarray(np.percentile(magnitude, percentile, axis=0), dtype=np.float64)
 
 
 def minimum_tracking(

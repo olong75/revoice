@@ -41,7 +41,7 @@ def _crossfade(a: Signal, b: Signal) -> Signal:
     if n == 0:
         return a
     ramp = 0.5 - 0.5 * np.cos(np.pi * np.arange(n) / max(n - 1, 1))
-    return a * (1.0 - ramp) + b * ramp
+    return np.asarray(a * (1.0 - ramp) + b * ramp, dtype=np.float64)
 
 
 def conceal(

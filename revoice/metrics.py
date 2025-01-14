@@ -36,7 +36,7 @@ def snr(reference: Signal, degraded: Signal) -> float:
     ref, deg = _align(reference, degraded)
     noise = ref - deg
     denom = float(np.sum(noise**2)) + 1e-12
-    return 10.0 * np.log10((float(np.sum(ref**2)) + 1e-12) / denom)
+    return 10.0 * float(np.log10((float(np.sum(ref**2)) + 1e-12) / denom))
 
 
 def segmental_snr(
